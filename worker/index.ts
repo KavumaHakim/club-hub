@@ -9,8 +9,10 @@ interface Env {
 }
 
 const HF_URL = 'https://router.huggingface.co/v1/chat/completions';
-// Pinned here (same model as services/geminiService.ts) so a signed-in user can't spend the token on pricier models.
-const HF_MODEL = 'google/gemma-4-26B-A4B-it:novita';
+// Gemma 4 26B-A4B: a Mixture-of-Experts with ~4B active params per token, so fast and cheap. Pinned here so a
+// signed-in user can't spend the token on pricier models. No ":provider" suffix: the router picks a live provider
+// (Novita, the old pin, stopped serving it in Dec 2026).
+const HF_MODEL = 'google/gemma-4-26B-A4B-it';
 const MAX_TOKENS = 12288; // the largest any caller asks for
 // The Capacitor app runs on https://localhost; the website calls same-origin and needs no CORS.
 const NATIVE_ORIGINS = ['https://localhost', 'capacitor://localhost'];
@@ -61,6 +63,15 @@ export default {
         stream: false,
       }),
     });
+    if (!upstream.ok) {
+      // Shows in `wrangler tail` and the dashboard logs; the caller gets the same status and body.
+      const text = await upstream.text();
+      console.error(`Hugging Face ${upstream.status}: ${text.slice(0, 500)}`);
+      return new Response(text, {
+        status: upstream.status,
+        headers: { 'Content-Type': upstream.headers.get('Content-Type') ?? 'application/json', ...cors },
+      });
+    }
     return new Response(upstream.body, {
       status: upstream.status,
       headers: { 'Content-Type': upstream.headers.get('Content-Type') ?? 'application/json', ...cors },

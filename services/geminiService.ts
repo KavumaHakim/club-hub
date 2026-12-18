@@ -68,12 +68,7 @@ const fetchGeminiModels = async (): Promise<string[]> => {
 };
 
 const geminiKey = getGeminiKey();
-// Gemma 4 26B-A4B (instruction-tuned) via Novita. This is a Mixture-of-Experts:
-// 26B total but only ~4B active params per token, so it's fast/low-load — the medium
-// pick over the largest gemma-4-31B-it. The router needs a provider suffix (":novita");
-// the dense 12B/E4B variants aren't deployed by any provider, so they aren't routable.
-const MODEL_NAME = "google/gemma-4-26B-A4B-it:novita";
-// The Hugging Face token lives in the Cloudflare Worker (worker/index.ts); the app sends the user's session instead.
+// The Hugging Face token and model live in the Cloudflare Worker (worker/index.ts); the app sends the user's session.
 // The native app runs on https://localhost, so it needs the full address.
 const API_ENDPOINT = Capacitor.isNativePlatform() ? 'https://clubhub.hakimkavuma.space/api/hf/chat' : '/api/hf/chat';
 const GEMINI_MODEL = getGeminiModel();
@@ -162,7 +157,6 @@ const callAI = async (messages: any[], jsonMode: boolean = false, options?: { ma
             'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-            model: MODEL_NAME,
             messages: messages,
             temperature: options?.temperature ?? 0.7,
             max_tokens: options?.maxTokens ?? 4096,
