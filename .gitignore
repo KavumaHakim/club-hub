@@ -31,3 +31,4 @@ scripts/challenge_seeds.py
 
 # Cloudflare wrangler cache
 .wrangler
+.dev.vars

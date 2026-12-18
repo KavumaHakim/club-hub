@@ -52,6 +52,8 @@ export default defineConfig(({ mode }) => {
       server: {
         port: 3000,
         host: '0.0.0.0',
+        // AI calls go through the deployed Worker, which holds the Hugging Face token.
+        proxy: { '/api': { target: 'https://clubhub.hakimkavuma.space', changeOrigin: true } },
       },
       plugins: [react(), precacheServiceWorker()],
       define: {
