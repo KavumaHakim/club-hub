@@ -1,0 +1,12 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "club-hub",
+  "compatibility_date": "2026-12-01",
+  // Static Vite build only; app routes like /reset-password fall back to index.html.
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application"
+  },
+  // Password reset links and supabase/functions emails use this address.
+  "routes": [{ "pattern": "clubhub.hakimkavuma.space", "custom_domain": true }]
+}

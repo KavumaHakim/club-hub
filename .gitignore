@@ -28,3 +28,6 @@ vapid.txt
 # solutions; this repo is public, so both stay local.
 supabase/seed/
 scripts/challenge_seeds.py
+
+# Cloudflare wrangler cache
+.wrangler
