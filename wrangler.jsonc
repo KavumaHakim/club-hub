@@ -12,7 +12,11 @@
   // Password reset links and supabase/functions emails use this address.
   "routes": [{ "pattern": "clubhub.hakimkavuma.space", "custom_domain": true }],
   // Public values (the same ones services/supabaseClient.ts ships), used to check the caller's session.
-  // Secret, set with `npx wrangler secret put HF_TOKEN`: HF_TOKEN (Hugging Face, Inference Providers permission).
+  // Secret, set with `npx wrangler secret put GEMINI_API_KEY --name club-hub`: GEMINI_API_KEY (Google AI Studio).
+  // Workers AI runs the AI tutor, grading, hints and duels (worker/index.ts).
+  "ai": { "binding": "AI" },
+  // Keeps Worker logs (AI and Gemini errors) in the dashboard.
+  "observability": { "enabled": true },
   "vars": {
     "SUPABASE_URL": "https://hjcnpmgxxwbygxfgzest.supabase.co",
     "SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhqY25wbWd4eHdieWd4Zmd6ZXN0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjE3NTAwNjcsImV4cCI6MjA3NzMyNjA2N30.HVyaE7NTc9LuhkG2SiNFAiNzFuqNNLAPIKKq7k_tK8k"

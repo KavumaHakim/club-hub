@@ -7,18 +7,14 @@ import { supabase } from './supabaseClient';
  * Reverted from Gemini as per user request.
  */
 
-const getGeminiKey = (): string => {
-    try {
-        // @ts-ignore
-        return import.meta.env.VITE_GEMINI_API_KEY || process.env.GEMINI_API_KEY || '';
-    } catch {
-        try {
-            // @ts-ignore
-            return process.env.GEMINI_API_KEY || '';
-        } catch {
-            return '';
-        }
-    }
+// AI keys live in the Cloudflare Worker (worker/index.ts); the app sends the user's session instead.
+// The native app runs on https://localhost, so it needs the full address.
+const API_BASE = Capacitor.isNativePlatform() ? 'https://clubhub.hakimkavuma.space/api' : '/api';
+
+const authHeaders = async (): Promise<Record<string, string>> => {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) throw new Error("Sign in to use AI features");
+    return { 'Authorization': `Bearer ${session.access_token}`, 'Content-Type': 'application/json' };
 };
 
 const getGeminiModel = (): string => {
@@ -56,8 +52,7 @@ const setCachedGeminiModel = (model: string) => {
 };
 
 const fetchGeminiModels = async (): Promise<string[]> => {
-    if (!geminiKey) return [];
-    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${geminiKey}`);
+    const response = await fetch(`${API_BASE}/gemini/models`, { headers: await authHeaders() });
     if (!response.ok) return [];
     const data = await response.json();
     const models = Array.isArray(data?.models) ? data.models : [];
@@ -67,15 +62,7 @@ const fetchGeminiModels = async (): Promise<string[]> => {
         .filter(Boolean);
 };
 
-const geminiKey = getGeminiKey();
-// The Hugging Face token and model live in the Cloudflare Worker (worker/index.ts); the app sends the user's session.
-// The native app runs on https://localhost, so it needs the full address.
-const API_ENDPOINT = Capacitor.isNativePlatform() ? 'https://clubhub.hakimkavuma.space/api/hf/chat' : '/api/hf/chat';
 const GEMINI_MODEL = getGeminiModel();
-
-if (!geminiKey) {
-    console.warn("Gemini API key is missing. Roadmap/quiz generation will fall back to Hugging Face.");
-}
 
 // Helper to clean and parse responses
 const cleanResponse = (text: string): string => {
@@ -147,15 +134,9 @@ const normalizeChallengeEvaluation = (value: any): {
 };
 
 const callAI = async (messages: any[], jsonMode: boolean = false, options?: { maxTokens?: number; temperature?: number }): Promise<string> => {
-    const { data: { session } } = await supabase.auth.getSession();
-    if (!session) throw new Error("Sign in to use AI features");
-
-    const response = await fetch(API_ENDPOINT, {
+    const response = await fetch(`${API_BASE}/ai/chat`, {
         method: 'POST',
-        headers: {
-            'Authorization': `Bearer ${session.access_token}`,
-            'Content-Type': 'application/json',
-        },
+        headers: await authHeaders(),
         body: JSON.stringify({
             messages: messages,
             temperature: options?.temperature ?? 0.7,
@@ -242,7 +223,6 @@ const enqueueGemini = async <T>(fn: () => Promise<T>): Promise<T> => {
 };
 
 const callGemini = async (prompt: string, options?: { json?: boolean }): Promise<string> => {
-    if (!geminiKey) throw new Error("Gemini API key missing");
     // Most callers parse JSON; chat replies (the tutor) want plain text.
     const json = options?.json ?? true;
     const inFlightKey = `${json ? 'json' : 'text'}:${prompt}`;
@@ -257,10 +237,9 @@ const callGemini = async (prompt: string, options?: { json?: boolean }): Promise
         for (let attempt = 0; attempt < maxRetries; attempt += 1) {
             try {
                 await applyGeminiThrottle();
-                const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
-                const response = await fetch(`${endpoint}?key=${geminiKey}`, {
+                const response = await fetch(`${API_BASE}/gemini/models/${model}:generateContent`, {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: await authHeaders(),
                     body: JSON.stringify({
                         contents: [{ role: "user", parts: [{ text: prompt }] }],
                         generationConfig: {
