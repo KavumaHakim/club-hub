@@ -77,6 +77,7 @@ VITE_SUPABASE_URL=your_supabase_url
 VITE_SUPABASE_ANON_KEY=your_supabase_anon_key
 VITE_HF_TOKEN=your_hugging_face_token
 VITE_GEMINI_API_KEY=your_google_gemini_api_key
+VITE_VAPID_PUBLIC_KEY=your_web_push_public_key
 ```
 
 ### 4. Database Setup
@@ -94,7 +95,42 @@ npm run dev
 *   **Backend:** Supabase (Auth, Postgres, Real-time, Storage).
 *   **AI:** Hugging Face Router (Gemma 4 26B-A4B via Novita), Google Gemini API (Flash/Pro).
 *   **Runtime:** Pyodide (for in-browser Python execution).
-*   **Deployment:** Vercel / Netlify.
+*   **Deployment:** Cloudflare Pages (see [Deploying to Cloudflare Pages](#-deploying-to-cloudflare-pages)).
+
+---
+
+## ☁️ Deploying to Cloudflare Pages
+
+The live site, `clubhub.hakimkavuma.space`, is a static Vite build. It has no server functions, so Cloudflare Pages serves it as is, and Pages falls back to `index.html` for app routes such as `/reset-password`.
+
+Use a **Pages** project, not a Worker. The domain's DNS is managed outside Cloudflare, and a Pages custom domain works with a plain CNAME record.
+
+### 1. Create the project
+1. In the Cloudflare dashboard, open **Workers & Pages** → **Create** → **Pages** → **Connect to Git**, and pick this repository.
+2. Production branch: `main`.
+3. Build command: `npm run build`.
+4. Build output directory: `dist`.
+
+### 2. Build variables
+Add these under **Settings → Variables and Secrets** (Production, and Preview if you want previews to work). Vite bakes them into the page at build time, so they're public once deployed, and a change needs a new deployment.
+
+| Name | Needed | What it's for |
+| --- | --- | --- |
+| `VITE_VAPID_PUBLIC_KEY` | Yes | Push notifications. Same public key the Supabase functions use as `VAPID_PUBLIC_KEY`. |
+| `VITE_HF_TOKEN` | Yes | Hugging Face token for the AI tutor, grading, hints and duels. |
+| `GEMINI_API_KEY` or `VITE_GEMINI_API_KEY` | Yes | Gemini key for roadmaps, summaries, challenges and milestone quizzes. Either name works. |
+| `VITE_GEMINI_MODEL` | No | Without it, the app picks the newest Flash model the key can use. |
+| `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` | No | `services/supabaseClient.ts` has the project's values built in. |
+
+The Gemini key and Hugging Face token end up in the public JavaScript. In Google Cloud, restrict the Gemini key to the site's address and to the Generative Language API, or Google may delete it again.
+
+The Supabase function secrets (`RESEND_*`, `VAPID_*`, `SUPABASE_*`) stay in Supabase and aren't needed here.
+
+### 3. Custom domain
+1. In the Pages project, open **Custom domains** and add `clubhub.hakimkavuma.space` first.
+2. Then, at the DNS provider for `hakimkavuma.space`, point `clubhub` with a `CNAME` record to the project's `*.pages.dev` address.
+
+Keep this domain: password reset links and the emails sent by `supabase/functions` use `https://clubhub.hakimkavuma.space`.
 
 ---
 
