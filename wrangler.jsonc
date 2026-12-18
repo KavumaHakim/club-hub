@@ -1,0 +1,24 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "club-hub",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  // Static Vite build; app routes like /reset-password fall back to index.html. Only /api/* runs the Worker.
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  // Password reset links and supabase/functions emails use this address.
+  "routes": [{ "pattern": "clubhub.hakimkavuma.space", "custom_domain": true }],
+  // Public values (the same ones services/supabaseClient.ts ships), used to check the caller's session.
+  // Secret, set with `npx wrangler secret put GEMINI_API_KEY --name club-hub`: GEMINI_API_KEY (Google AI Studio).
+  // Workers AI runs the AI tutor, grading, hints and duels (worker/index.ts).
+  "ai": { "binding": "AI" },
+  // Keeps Worker logs (AI and Gemini errors) in the dashboard.
+  "observability": { "enabled": true },
+  "vars": {
+    "SUPABASE_URL": "https://hjcnpmgxxwbygxfgzest.supabase.co",
+    "SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhqY25wbWd4eHdieWd4Zmd6ZXN0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjE3NTAwNjcsImV4cCI6MjA3NzMyNjA2N30.HVyaE7NTc9LuhkG2SiNFAiNzFuqNNLAPIKKq7k_tK8k"
+  }
+}

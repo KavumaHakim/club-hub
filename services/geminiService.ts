@@ -1,36 +1,20 @@
+import { Capacitor } from '@capacitor/core';
 import { DEFAULT_RULES, questionSplit, type DuelRules } from './duelRules';
+import { supabase } from './supabaseClient';
 
 /**
  * AI Service using Hugging Face Router (Gemma 4)
  * Reverted from Gemini as per user request.
  */
 
-const getApiKey = (): string => {
-    try {
-        // @ts-ignore
-        return import.meta.env.VITE_HF_TOKEN || import.meta.env.VITE_API_KEY || process.env.API_KEY || '';
-    } catch (e) {
-        try {
-            // @ts-ignore
-            return process.env.API_KEY || '';
-        } catch (e2) {
-            return '';
-        }
-    }
-};
+// AI keys live in the Cloudflare Worker (worker/index.ts); the app sends the user's session instead.
+// The native app runs on https://localhost, so it needs the full address.
+const API_BASE = Capacitor.isNativePlatform() ? 'https://clubhub.hakimkavuma.space/api' : '/api';
 
-const getGeminiKey = (): string => {
-    try {
-        // @ts-ignore
-        return import.meta.env.VITE_GEMINI_API_KEY || process.env.GEMINI_API_KEY || '';
-    } catch {
-        try {
-            // @ts-ignore
-            return process.env.GEMINI_API_KEY || '';
-        } catch {
-            return '';
-        }
-    }
+const authHeaders = async (): Promise<Record<string, string>> => {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) throw new Error("Sign in to use AI features");
+    return { 'Authorization': `Bearer ${session.access_token}`, 'Content-Type': 'application/json' };
 };
 
 const getGeminiModel = (): string => {
@@ -68,8 +52,7 @@ const setCachedGeminiModel = (model: string) => {
 };
 
 const fetchGeminiModels = async (): Promise<string[]> => {
-    if (!geminiKey) return [];
-    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${geminiKey}`);
+    const response = await fetch(`${API_BASE}/gemini/models`, { headers: await authHeaders() });
     if (!response.ok) return [];
     const data = await response.json();
     const models = Array.isArray(data?.models) ? data.models : [];
@@ -79,22 +62,7 @@ const fetchGeminiModels = async (): Promise<string[]> => {
         .filter(Boolean);
 };
 
-const apiKey = getApiKey();
-const geminiKey = getGeminiKey();
-// Gemma 4 26B-A4B (instruction-tuned) via Novita. This is a Mixture-of-Experts:
-// 26B total but only ~4B active params per token, so it's fast/low-load — the medium
-// pick over the largest gemma-4-31B-it. The router needs a provider suffix (":novita");
-// the dense 12B/E4B variants aren't deployed by any provider, so they aren't routable.
-const MODEL_NAME = "google/gemma-4-26B-A4B-it:novita";
-const API_ENDPOINT = `https://router.huggingface.co/v1/chat/completions`;
 const GEMINI_MODEL = getGeminiModel();
-
-if (!apiKey) {
-    console.warn("Hugging Face API Token is missing. AI features will be disabled.");
-}
-if (!geminiKey) {
-    console.warn("Gemini API key is missing. Roadmap/quiz generation will fall back to Hugging Face.");
-}
 
 // Helper to clean and parse responses
 const cleanResponse = (text: string): string => {
@@ -166,16 +134,10 @@ const normalizeChallengeEvaluation = (value: any): {
 };
 
 const callAI = async (messages: any[], jsonMode: boolean = false, options?: { maxTokens?: number; temperature?: number }): Promise<string> => {
-    if (!apiKey) throw new Error("AI Service missing API Key");
-
-    const response = await fetch(API_ENDPOINT, {
+    const response = await fetch(`${API_BASE}/ai/chat`, {
         method: 'POST',
-        headers: {
-            'Authorization': `Bearer ${apiKey}`,
-            'Content-Type': 'application/json',
-        },
+        headers: await authHeaders(),
         body: JSON.stringify({
-            model: MODEL_NAME,
             messages: messages,
             temperature: options?.temperature ?? 0.7,
             max_tokens: options?.maxTokens ?? 4096,
@@ -261,7 +223,6 @@ const enqueueGemini = async <T>(fn: () => Promise<T>): Promise<T> => {
 };
 
 const callGemini = async (prompt: string, options?: { json?: boolean }): Promise<string> => {
-    if (!geminiKey) throw new Error("Gemini API key missing");
     // Most callers parse JSON; chat replies (the tutor) want plain text.
     const json = options?.json ?? true;
     const inFlightKey = `${json ? 'json' : 'text'}:${prompt}`;
@@ -276,10 +237,9 @@ const callGemini = async (prompt: string, options?: { json?: boolean }): Promise
         for (let attempt = 0; attempt < maxRetries; attempt += 1) {
             try {
                 await applyGeminiThrottle();
-                const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
-                const response = await fetch(`${endpoint}?key=${geminiKey}`, {
+                const response = await fetch(`${API_BASE}/gemini/models/${model}:generateContent`, {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: await authHeaders(),
                     body: JSON.stringify({
                         contents: [{ role: "user", parts: [{ text: prompt }] }],
                         generationConfig: {
