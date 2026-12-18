@@ -1,6 +1,6 @@
 
 
-export type Tab = 'feed' | 'activities' | 'attendance' | 'projects' | 'profile' | 'members' | 'playground' | 'resources' | 'chat' | 'showcase' | 'suggestions' | 'challenges' | 'arena' | 'roadmap' | 'community' | 'games' | 'admin' | 'voting';
+export type Tab = 'feed' | 'activities' | 'attendance' | 'projects' | 'profile' | 'members' | 'playground' | 'resources' | 'chat' | 'showcase' | 'suggestions' | 'challenges' | 'tests' | 'arena' | 'roadmap' | 'community' | 'games' | 'admin' | 'voting';
 
 export interface FeatureFlags {
   showFeed: boolean;
@@ -455,4 +455,63 @@ export interface AlertConfig {
   onConfirm?: () => void;
   confirmText?: string;
   cancelText?: string;
+}
+
+// Timed coding tests (supabase/migrations/20261218120000_coding_tests.sql)
+export type CodingTestStatus = 'DRAFT' | 'PUBLISHED' | 'CLOSED';
+
+export interface CodingTest {
+  id: string;
+  title: string;
+  instructions: string;
+  timeLimitMinutes: number;
+  opensAt: string;
+  closesAt: string;
+  status: CodingTestStatus;
+  /** Every approved member may take it, besides anyone in the assignments. */
+  assignToAll: boolean;
+  createdBy?: string;
+  createdAt: string;
+  /** Filled in for lists: problems and points, readable before a member starts. */
+  problemCount?: number;
+  totalPoints?: number;
+}
+
+export interface CodingTestProblem {
+  id: string;
+  testId: string;
+  position: number;
+  title: string;
+  statement: string;
+  language: ChallengeLanguage;
+  ioStyle: ChallengeIoStyle;
+  starterCode: string;
+  points: number;
+  /** Members receive only the sample (not hidden) cases; patrons receive all. */
+  testCases: ChallengeTestCase[];
+  /** Patrons only. */
+  referenceSolution?: string;
+}
+
+export interface CodingTestAttempt {
+  id: string;
+  testId: string;
+  userId: string;
+  startedAt: string;
+  deadlineAt: string;
+  finishedAt?: string;
+  score?: number;
+  maxScore: number;
+  gradedAt?: string;
+}
+
+export interface CodingTestAnswer {
+  attemptId: string;
+  problemId: string;
+  code: string;
+  savedAt: string;
+  testsPassed?: number;
+  testsTotal?: number;
+  pointsAwarded?: number;
+  gradedAt?: string;
 }

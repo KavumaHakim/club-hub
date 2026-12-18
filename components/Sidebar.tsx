@@ -22,7 +22,7 @@ import { useData } from '../DataContext';
 import MatrixRain from './MatrixRain';
 import { initialsOf } from './InitialsTile';
 import { useMediaQuery } from '../lib/useMediaQuery';
-import { Swords } from 'lucide-react';
+import { Swords, Timer } from 'lucide-react';
 
 interface SidebarProps {
   user: User;
@@ -128,6 +128,7 @@ const Sidebar: React.FC<SidebarProps> = ({ user, activeTab, setActiveTab, isOpen
       ...(visible(featureFlags.showCommunity) ? [{ tab: 'community' as Tab, label: 'Community', icon: <UsersIcon /> }] : []),
       ...(visible(featureFlags.showChat) ? [{ tab: 'chat' as Tab, label: 'Messages', icon: <ChatBubbleIcon />, badge: totalUnread }] : []),
       ...(visible(featureFlags.showChallenges) ? [{ tab: 'challenges' as Tab, label: 'Challenges', icon: <TrophyIcon />, badge: notificationCounts['challenges'] }] : []),
+      ...(visible(featureFlags.showChallenges) ? [{ tab: 'tests' as Tab, label: 'Tests', icon: <Timer />, badge: notificationCounts['tests'] }] : []),
       ...(visible(featureFlags.showChallenges) ? [{ tab: 'arena' as Tab, label: 'Duel Arena', icon: <Swords /> }] : []),
       ...(visible(featureFlags.showSuggestions) ? [{ tab: 'suggestions' as Tab, label: 'Suggestions', icon: <LightBulbIcon /> }] : []),
       ...(visible(featureFlags.showVoting) ? [{ tab: 'voting' as Tab, label: 'Voting', icon: <VoteIcon /> }] : []),
