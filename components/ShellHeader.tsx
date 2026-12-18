@@ -70,6 +70,7 @@ interface ShellHeaderProps {
 const TAB_TITLES: Partial<Record<Tab, string>> = {
   feed: 'Feed',
   chat: 'Messages',
+  tests: 'Tests',
   arena: 'Duel Arena',
   admin: 'Admin Tools',
 };

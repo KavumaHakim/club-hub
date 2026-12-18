@@ -28,6 +28,37 @@ export const finalizeTestCases = (cases: ChallengeTestCase[]): ChallengeTestCase
         .filter(c => c.input.trim() !== '' || c.expectedOutput.trim() !== '')
         .map((c, i) => ({ ...c, id: `tc-${i + 1}` }));
 
+// Expected outputs come from actually running the AI's reference solution, so a
+// generated case can never mark a correct member solution wrong. Returns null if
+// the reference couldn't produce at least two usable cases.
+export const buildGeneratedTests = async (
+    language: ChallengeLanguage,
+    generated: { starterCode?: string, referenceSolution?: string, inputs?: string[] }
+): Promise<ChallengeTestsDraft | null> => {
+    const inputs = generated.inputs || [];
+    if (!generated.referenceSolution || inputs.length < 2) return null;
+    let outputs: (string | null)[];
+    try {
+        outputs = await runChallengeReference(language, generated.referenceSolution, inputs);
+    } catch (e) {
+        console.warn('Could not run generated reference solution:', e);
+        return null;
+    }
+    const testCases: ChallengeTestCase[] = [];
+    inputs.forEach((input, i) => {
+        if (outputs[i] === null) return;
+        testCases.push({ id: `tc-${testCases.length + 1}`, input, expectedOutput: outputs[i] as string, hidden: testCases.length >= 2 });
+    });
+    if (testCases.length < 2) return null;
+    // Generated challenges are print-style: the program reads the input and prints the answer.
+    return {
+        ...emptyTestsDraft(language, 'stdio'),
+        starterCode: generated.starterCode || emptyTestsDraft(language, 'stdio').starterCode,
+        referenceSolution: generated.referenceSolution,
+        testCases,
+    };
+};
+
 const inputClass = "w-full px-3 py-2 border border-ch-divider focus:ring-ch-accent font-mono text-xs";
 
 const ChallengeTestsEditor: React.FC<{

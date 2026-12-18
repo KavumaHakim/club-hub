@@ -22,6 +22,7 @@ const Showcase = lazy(() => import('./Showcase'));
 const Suggestions = lazy(() => import('./Suggestions'));
 const Challenges = lazy(() => import('./Challenges'));
 const CodeDuelArena = lazy(() => import('./CodeDuelArena'));
+const CodingTests = lazy(() => import('./CodingTests'));
 const RoadmapView = lazy(() => import('./RoadmapView'));
 const Community = lazy(() => import('./Community'));
 const Games = lazy(() => import('./Games'));
@@ -243,6 +244,7 @@ const Dashboard: React.FC<DashboardProps> = ({ currentUser, onUpdateUserProfile,
         if (!featureFlags.showSuggestions) disabledTabs.add('suggestions');
         if (!featureFlags.showChallenges) {
             disabledTabs.add('challenges');
+            disabledTabs.add('tests');
             disabledTabs.add('arena');
         }
         if (!featureFlags.showRoadmap) disabledTabs.add('roadmap');
@@ -298,6 +300,9 @@ const Dashboard: React.FC<DashboardProps> = ({ currentUser, onUpdateUserProfile,
                 </TabPanel>
                 <TabPanel active={activeTab === 'challenges' && (featureFlags.showChallenges || currentUser.role === 'PATRON')} className="h-full">
                     <Challenges currentUser={currentUser} theme={theme} />
+                </TabPanel>
+                <TabPanel active={activeTab === 'tests' && (featureFlags.showChallenges || currentUser.role === 'PATRON')}>
+                    <CodingTests currentUser={currentUser} theme={theme} isVisible={activeTab === 'tests'} />
                 </TabPanel>
                 <TabPanel active={activeTab === 'arena' && (featureFlags.showChallenges || currentUser.role === 'PATRON')} className="h-full">
                     <CodeDuelArena currentUser={currentUser} theme={theme} />

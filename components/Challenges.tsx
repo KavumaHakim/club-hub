@@ -6,8 +6,8 @@ import { analyzeChallengeSubmission, generateAIChallenge } from '../services/gem
 import type { ChallengeTestReport } from '../services/challengeJudge';
 import { OPEN_CHALLENGE_EVENT, OPEN_CHALLENGE_KEY } from '../lib/challengeNav';
 import { readSavedChallenges, warmOfflineRuntime } from '../lib/offlineChallenges';
-import { hasTestCases, runChallengeReference } from '../services/challengeRunner';
-import ChallengeTestsEditor, { ChallengeTestsDraft, emptyTestsDraft, finalizeTestCases } from './ChallengeTestsEditor';
+import { hasTestCases } from '../services/challengeRunner';
+import ChallengeTestsEditor, { ChallengeTestsDraft, buildGeneratedTests, emptyTestsDraft, finalizeTestCases } from './ChallengeTestsEditor';
 import ChallengeTestResults from './ChallengeTestResults';
 import ChallengeWorkspace from './ChallengeWorkspace';
 import { CodeIcon } from './icons/CodeIcon';
@@ -325,37 +325,6 @@ const CreateChallengeModal: React.FC<{
             </div>
         </div>
     );
-};
-
-// Expected outputs come from actually running the AI's reference solution, so a
-// generated case can never mark a correct member solution wrong. Returns null if
-// the reference couldn't produce at least two usable cases.
-const buildGeneratedTests = async (
-    language: ChallengeLanguage,
-    generated: { starterCode?: string, referenceSolution?: string, inputs?: string[] }
-): Promise<ChallengeTestsDraft | null> => {
-    const inputs = generated.inputs || [];
-    if (!generated.referenceSolution || inputs.length < 2) return null;
-    let outputs: (string | null)[];
-    try {
-        outputs = await runChallengeReference(language, generated.referenceSolution, inputs);
-    } catch (e) {
-        console.warn('Could not run generated reference solution:', e);
-        return null;
-    }
-    const testCases: ChallengeTestCase[] = [];
-    inputs.forEach((input, i) => {
-        if (outputs[i] === null) return;
-        testCases.push({ id: `tc-${testCases.length + 1}`, input, expectedOutput: outputs[i] as string, hidden: testCases.length >= 2 });
-    });
-    if (testCases.length < 2) return null;
-    // Generated challenges are print-style: the program reads the input and prints the answer.
-    return {
-        ...emptyTestsDraft(language, 'stdio'),
-        starterCode: generated.starterCode || emptyTestsDraft(language, 'stdio').starterCode,
-        referenceSolution: generated.referenceSolution,
-        testCases,
-    };
 };
 
 const GenerateAIChallengeModal: React.FC<{
