@@ -8,7 +8,7 @@
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.0-blue?logo=typescript&style=for-the-badge)](https://www.typescriptlang.org/)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind-3.0-38bdf8?logo=tailwindcss&style=for-the-badge)](https://tailwindcss.com/)
 [![Supabase](https://img.shields.io/badge/Supabase-Backend-3ecf8e?logo=supabase&style=for-the-badge)](https://supabase.com/)
-[![Hugging Face](https://img.huggingface.co/badge/Hugging%20Face-AI-FFD21E?logo=huggingface&style=for-the-badge)](https://huggingface.co/)
+[![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers%20AI-F38020?logo=cloudflare&style=for-the-badge)](https://developers.cloudflare.com/workers-ai/)
 [![Gemini AI](https://img.shields.io/badge/Gemini-AI-8E75B2?logo=googlebard&style=for-the-badge)](https://deepmind.google/technologies/gemini/)
 
 </div>
@@ -25,9 +25,9 @@ Built with **React, TypeScript, and Supabase**, the hub empowers students to lea
 
 ## ✨ Core Features
 
-### 🤖 AI-Powered Mentorship (Hugging Face & Gemini)
-The platform integrates advanced AI (primarily via Hugging Face Router with Gemini fallbacks) to provide 24/7 guidance:
-*   **AI Tutor:** A context-aware assistant (Gemma 4 via HF) that answers coding questions and provides club information.
+### 🤖 AI-Powered Mentorship (Workers AI & Gemini)
+The platform integrates advanced AI (primarily Gemma 4 on Cloudflare Workers AI, with Gemini fallbacks) to provide 24/7 guidance:
+*   **AI Tutor:** A context-aware assistant (Gemma 4 on Workers AI) that answers coding questions and provides club information.
 *   **Smart Roadmaps:** Generates personalized learning paths (Beginner to Advanced) for any tech topic.
 *   **Milestone Quizzes:** Dynamically generates quizzes to test knowledge after completing roadmap milestones.
 *   **AI Challenge Generator:** Patrons can describe concepts, and the AI crafts creative, scenario-based coding challenges tailored to different skill levels.
@@ -58,8 +58,9 @@ A robust coding environment running directly in the browser using **Pyodide**.
 ### 1. Prerequisites
 *   Node.js (v18 or higher recommended)
 *   A Supabase project for the backend.
-*   A **Hugging Face API Token** (Primary AI).
-*   A **Google Gemini API Key** (Fallback/Roadmaps).
+*   A Cloudflare account with access to the `club-hub` Worker (only to deploy).
+
+No AI keys are needed locally: the dev server sends `/api` calls (AI tutor, Gemini) to the deployed Worker, which holds them.
 
 ### 2. Installation
 ```bash
@@ -73,12 +74,14 @@ npm install
 ### 3. Configuration
 Create a `.env` file in the root directory:
 ```env
+VITE_VAPID_PUBLIC_KEY=your_web_push_public_key
+# Optional: services/supabaseClient.ts has the project's values built in.
 VITE_SUPABASE_URL=your_supabase_url
 VITE_SUPABASE_ANON_KEY=your_supabase_anon_key
-VITE_HF_TOKEN=your_hugging_face_token
-VITE_GEMINI_API_KEY=your_google_gemini_api_key
-VITE_VAPID_PUBLIC_KEY=your_web_push_public_key
+# Optional: without it, the app picks the newest Gemini Flash model.
+VITE_GEMINI_MODEL=gemini-2.5-flash
 ```
+Every `VITE_` value is built into the public JavaScript, so never put an API key here.
 
 ### 4. Database Setup
 The complete database schema including RLS policies can be found in `db_schema.sql`. Run these commands in your Supabase SQL Editor to set up the required tables and storage buckets.
@@ -93,44 +96,43 @@ npm run dev
 ## 🏗️ Tech Stack
 *   **Frontend:** React 18, Vite, Tailwind CSS, Lucide Icons, Headless UI.
 *   **Backend:** Supabase (Auth, Postgres, Real-time, Storage).
-*   **AI:** Hugging Face Router (Gemma 4 26B-A4B via Novita), Google Gemini API (Flash/Pro).
+*   **AI:** Cloudflare Workers AI (Gemma 4 26B-A4B), Google Gemini API (Flash), both called through the Worker.
 *   **Runtime:** Pyodide (for in-browser Python execution).
-*   **Deployment:** Cloudflare Pages (see [Deploying to Cloudflare Pages](#-deploying-to-cloudflare-pages)).
+*   **Deployment:** Cloudflare Workers with static assets (see [Deploying to Cloudflare](#-deploying-to-cloudflare)).
 
 ---
 
-## ☁️ Deploying to Cloudflare Pages
+## ☁️ Deploying to Cloudflare
 
-The live site, `clubhub.hakimkavuma.space`, is a static Vite build. It has no server functions, so Cloudflare Pages serves it as is, and Pages falls back to `index.html` for app routes such as `/reset-password`.
+The live site, `clubhub.hakimkavuma.space`, is the `club-hub` Cloudflare Worker, configured in `wrangler.jsonc`:
 
-Use a **Pages** project, not a Worker. The domain's DNS is managed outside Cloudflare, and a Pages custom domain works with a plain CNAME record.
+*   **Static files:** the Vite build in `dist/`. App routes such as `/reset-password` fall back to `index.html`.
+*   **`/api/*`:** `worker/index.ts`, the only server code. It keeps AI keys out of the page, where they get read and revoked. Every call needs a signed-in Supabase user.
+    *   `POST /api/ai/chat`: AI tutor, grading, hints and duels, on Workers AI (`@cf/google/gemma-4-26b-a4b-it`). No key needed.
+    *   `/api/gemini/*`: roadmaps, summaries, challenges and quizzes, forwarded to Gemini (Flash models only) with the `GEMINI_API_KEY` secret.
+*   **Custom domain:** `hakimkavuma.space` is on Cloudflare DNS, so `wrangler deploy` attaches the domain and manages its DNS record.
 
-### 1. Create the project
-1. In the Cloudflare dashboard, open **Workers & Pages** → **Create** → **Pages** → **Connect to Git**, and pick this repository.
-2. Production branch: `main`.
-3. Build command: `npm run build`.
-4. Build output directory: `dist`.
+Keep this domain: password reset links, the emails sent by `supabase/functions` and the native app all use `https://clubhub.hakimkavuma.space`.
 
-### 2. Build variables
-Add these under **Settings → Variables and Secrets** (Production, and Preview if you want previews to work). Vite bakes them into the page at build time, so they're public once deployed, and a change needs a new deployment.
+### Deploy
+Deploy from a clean checkout of `main` with your `.env` in place. The build needs extra memory:
+```powershell
+npx wrangler login
+$env:NODE_OPTIONS="--max-old-space-size=8192"; npm run build
+npx wrangler deploy
+```
+Pushing to GitHub does not deploy.
 
-| Name | Needed | What it's for |
-| --- | --- | --- |
-| `VITE_VAPID_PUBLIC_KEY` | Yes | Push notifications. Same public key the Supabase functions use as `VAPID_PUBLIC_KEY`. |
-| `VITE_HF_TOKEN` | Yes | Hugging Face token for the AI tutor, grading, hints and duels. |
-| `GEMINI_API_KEY` or `VITE_GEMINI_API_KEY` | Yes | Gemini key for roadmaps, summaries, challenges and milestone quizzes. Either name works. |
-| `VITE_GEMINI_MODEL` | No | Without it, the app picks the newest Flash model the key can use. |
-| `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` | No | `services/supabaseClient.ts` has the project's values built in. |
+### Secrets
+Set once per Worker; they never reach the page:
+```powershell
+npx wrangler secret put GEMINI_API_KEY --name club-hub   # Google AI Studio key
+```
+`SUPABASE_URL` and `SUPABASE_ANON_KEY` are plain variables in `wrangler.jsonc` (public values, used to check the caller's session). The Supabase function secrets (`RESEND_*`, `VAPID_*`, `SUPABASE_*`) stay in Supabase.
 
-The Gemini key and Hugging Face token end up in the public JavaScript. In Google Cloud, restrict the Gemini key to the site's address and to the Generative Language API, or Google may delete it again.
-
-The Supabase function secrets (`RESEND_*`, `VAPID_*`, `SUPABASE_*`) stay in Supabase and aren't needed here.
-
-### 3. Custom domain
-1. In the Pages project, open **Custom domains** and add `clubhub.hakimkavuma.space` first.
-2. Then, at the DNS provider for `hakimkavuma.space`, point `clubhub` with a `CNAME` record to the project's `*.pages.dev` address.
-
-Keep this domain: password reset links and the emails sent by `supabase/functions` use `https://clubhub.hakimkavuma.space`.
+### Limits and logs
+*   Workers AI includes a daily free allowance; past it, the Free plan stops answering until the next day, and Workers Paid ($5/month) bills the extra.
+*   Worker logs are kept (`observability` in `wrangler.jsonc`): **Workers & Pages → club-hub → Logs** shows AI and Gemini errors. `npx wrangler tail club-hub` streams them live.
 
 ---
 
