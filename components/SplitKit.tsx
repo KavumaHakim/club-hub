@@ -3,9 +3,9 @@ import React from 'react';
 // Shared pieces of the flat "Split" layout (see the ch-* tokens in styles.css),
 // so every screen opens and tabs the same way the Feed does.
 
-/** Solid accent action — the one filled button per view. */
+/** Solid accent action — the one filled button per view. The shell's accent focus ring can't be seen on it, so it has its own. */
 export const BTN_PRIMARY =
-    'inline-flex items-center justify-center gap-2 bg-ch-accent px-5 py-2.5 text-[13px] font-extrabold text-ch-on-accent transition-colors duration-100 hover:bg-ch-accent-deep disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:h-4 [&_svg]:w-4';
+    'inline-flex items-center justify-center gap-2 bg-ch-accent px-5 py-2.5 text-[13px] font-extrabold text-ch-on-accent transition-colors duration-100 hover:bg-ch-accent-deep focus-visible:!outline-ch-on-accent focus-visible:!outline-offset-[-5px] disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:h-4 [&_svg]:w-4';
 
 /** Ruled secondary action. */
 export const BTN_SECONDARY =
