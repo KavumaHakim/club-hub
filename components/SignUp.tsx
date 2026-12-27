@@ -107,7 +107,7 @@ const SignUp: React.FC<SignUpProps> = ({ onSignUp, onNavigateToLogin }) => {
             label="Username"
             icon={<span className="text-[15px] font-extrabold">@</span>}
             type="text"
-            autoComplete="username"
+            autoComplete="nickname"
             required
             value={username}
             onChange={(e) => setUsername(e.target.value)}
@@ -120,7 +120,7 @@ const SignUp: React.FC<SignUpProps> = ({ onSignUp, onNavigateToLogin }) => {
             label="Email"
             icon={<MailIcon />}
             type="email"
-            autoComplete="email"
+            autoComplete="username" // members log in with their email, so that is what browsers should save
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
@@ -156,22 +156,26 @@ const SignUp: React.FC<SignUpProps> = ({ onSignUp, onNavigateToLogin }) => {
 
           <fieldset disabled={isLocked}>
             <legend className={FIELD_LABEL}>Skill level</legend>
-            <div role="radiogroup" aria-label="Skill level" className="grid grid-cols-3 border-2 border-ch-rule">
+            <div className="grid grid-cols-3 border-2 border-ch-rule">
               {SKILL_LEVELS.map((level, index) => {
                 const isActive = skillLevel === level.id;
                 return (
-                  <button
-                    key={level.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={isActive}
-                    onClick={() => setSkillLevel(level.id)}
-                    className={`px-2 py-2.5 text-[11px] font-bold uppercase tracking-[0.06em] transition-colors duration-100 disabled:cursor-not-allowed disabled:opacity-60 ${
-                      index > 0 ? 'border-l border-ch-divider' : ''
-                    } ${isActive ? 'bg-ch-accent text-ch-on-accent' : 'text-ch-muted hover:bg-ch-surface hover:text-ch-text'}`}
-                  >
-                    {level.label}
-                  </button>
+                  <label key={level.id} className={`relative ${index > 0 ? 'border-l border-ch-divider' : ''}`}>
+                    <input
+                      type="radio"
+                      name="skill-level"
+                      checked={isActive}
+                      onChange={() => setSkillLevel(level.id)}
+                      className="peer sr-only"
+                    />
+                    <span
+                      className={`block cursor-pointer px-2 py-2.5 text-center text-[11px] font-bold uppercase tracking-[0.06em] outline-2 outline-offset-[-4px] outline-ch-on-accent transition-colors duration-100 max-sm:px-0 max-sm:text-[10px] max-sm:tracking-normal peer-focus-visible:outline peer-disabled:cursor-not-allowed peer-disabled:opacity-60 ${
+                        isActive ? 'bg-ch-accent text-ch-on-accent' : 'text-ch-muted hover:bg-ch-surface hover:text-ch-text'
+                      }`}
+                    >
+                      {level.label}
+                    </span>
+                  </label>
                 );
               })}
             </div>

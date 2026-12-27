@@ -97,12 +97,12 @@ const ForgotPasswordModal: React.FC<ForgotPasswordModalProps> = ({ isOpen, onClo
     const isEmailStep = step === 'EMAIL';
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 animate-fade-in">
+        <div className="fixed inset-0 z-50 flex overflow-y-auto bg-black/60 p-4 animate-fade-in">
             <div
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="reset-password-title"
-                className="ch-shell relative w-full max-w-md border-2 border-ch-rule bg-ch-bg"
+                className="ch-shell relative m-auto w-full max-w-md border-2 border-ch-rule bg-ch-bg"
             >
                 <div className="flex items-start justify-between gap-4 border-b-2 border-ch-rule px-6 py-5">
                     <div>
