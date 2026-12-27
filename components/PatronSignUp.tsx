@@ -106,7 +106,7 @@ const PatronSignUp: React.FC<PatronSignUpProps> = ({ onSignUp, onNavigateToLogin
             label="Username"
             icon={<span className="text-[15px] font-extrabold">@</span>}
             type="text"
-            autoComplete="username"
+            autoComplete="nickname"
             required
             value={username}
             onChange={(e) => setUsername(e.target.value)}
@@ -119,7 +119,7 @@ const PatronSignUp: React.FC<PatronSignUpProps> = ({ onSignUp, onNavigateToLogin
             label="Email"
             icon={<MailIcon />}
             type="email"
-            autoComplete="email"
+            autoComplete="username" // members log in with their email, so that is what browsers should save
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
