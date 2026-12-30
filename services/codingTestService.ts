@@ -312,6 +312,12 @@ export const deleteTest = async (testId: string): Promise<void> => {
   if (error) throw error;
 };
 
+/** Deletes attempts, and their answers with them, so those members can start the test again. */
+export const resetAttempts = async (attemptIds: string[]): Promise<void> => {
+  const { error } = await supabase.from('coding_test_attempts').delete().in('id', attemptIds);
+  if (error) throw error;
+};
+
 // ---------------------------------------------------------------------------
 // Grading (patrons): runs in the patron's browser with the hidden cases
 // ---------------------------------------------------------------------------

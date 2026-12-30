@@ -9,6 +9,7 @@ import {
     getTestProblems,
     gradeAttempts,
     publishTest,
+    resetAttempts,
     setTestStatus,
     startTest,
     testErrorMessage,
@@ -54,6 +55,8 @@ const TestResults: React.FC<{
     const [loading, setLoading] = useState(true);
     const [grading, setGrading] = useState<{ done: number; total: number } | null>(null);
     const [open, setOpen] = useState<string | null>(null);
+    const [confirmReset, setConfirmReset] = useState<CodingTestAttempt[] | null>(null);
+    const [resetting, setResetting] = useState(false);
 
     const load = useCallback(async () => {
         const [ps, ats] = await Promise.all([getTestProblems(test.id, true), getAttempts(test.id)]);
@@ -77,6 +80,9 @@ const TestResults: React.FC<{
         [attempts, allUsers],
     );
     const ungraded = attempts.filter(a => !a.gradedAt && !inProgress(a)).length;
+    // Members still working are left out: deleting a live attempt would lock them out mid-test.
+    const resettable = attempts.filter(a => !inProgress(a));
+    const canRetake = test.status === 'PUBLISHED' && new Date(test.closesAt).getTime() > now;
 
     const gradeAll = async () => {
         setGrading({ done: 0, total: 0 });
@@ -89,6 +95,20 @@ const TestResults: React.FC<{
             showAlert({ title: 'Marking stopped', message: testErrorMessage(e, 'Please try again.'), type: 'error' });
         } finally {
             setGrading(null);
+        }
+    };
+
+    const reset = async (chosen: CodingTestAttempt[]) => {
+        setResetting(true);
+        try {
+            await resetAttempts(chosen.map(a => a.id));
+            showToast(`Reset ${chosen.length} ${chosen.length === 1 ? 'result' : 'results'}.`, 'success');
+            await load();
+        } catch (e) {
+            console.error(e);
+            showAlert({ title: 'Could not reset', message: testErrorMessage(e, 'Please try again.'), type: 'error' });
+        } finally {
+            setResetting(false);
         }
     };
 
@@ -108,7 +128,10 @@ const TestResults: React.FC<{
                         {attempts.length} started · {attempts.filter(a => !inProgress(a)).length} handed in · {ungraded} waiting to be marked.
                         {' '}Marking runs every answer against all test cases, hidden ones included, in this browser.
                     </p>
-                    <button onClick={gradeAll} disabled={!!grading || loading || ungraded === 0} className={BTN_PRIMARY}>
+                    <button onClick={() => setConfirmReset(resettable)} disabled={!!grading || resetting || loading || resettable.length === 0} className={BTN_SECONDARY}>
+                        Reset all
+                    </button>
+                    <button onClick={gradeAll} disabled={!!grading || resetting || loading || ungraded === 0} className={BTN_PRIMARY}>
                         {grading ? `Marking ${grading.done}/${grading.total || '…'}` : ungraded ? `Mark ${ungraded}` : 'All marked'}
                     </button>
                 </div>
@@ -152,6 +175,15 @@ const TestResults: React.FC<{
                                                     </div>
                                                 );
                                             })}
+                                            {!inProgress(a) && (
+                                                <button
+                                                    onClick={() => setConfirmReset([a])}
+                                                    disabled={!!grading || resetting}
+                                                    className="text-[13px] font-bold text-red-600 hover:underline disabled:opacity-50 dark:text-red-400"
+                                                >
+                                                    Reset so {name(a.userId)} can retake
+                                                </button>
+                                            )}
                                         </div>
                                     )}
                                 </div>
@@ -160,6 +192,17 @@ const TestResults: React.FC<{
                     )}
                 </div>
             </div>
+            <ConfirmationModal
+                isOpen={!!confirmReset}
+                onClose={() => setConfirmReset(null)}
+                onConfirm={() => { if (confirmReset) void reset(confirmReset); }}
+                title={confirmReset?.length === 1 ? `Reset ${name(confirmReset[0].userId)}'s result?` : `Reset ${confirmReset?.length} results?`}
+                message={`The answers and scores will be deleted. This can't be undone. ${canRetake
+                    ? 'They can start again straight away.'
+                    : 'This test is closed, so nobody can retake it until you reopen it with a later closing time.'}`}
+                confirmText="Reset"
+                isDangerous
+            />
         </div>
     );
 };
